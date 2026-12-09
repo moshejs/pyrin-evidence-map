@@ -108,7 +108,7 @@ def strip(x):
 
 def main():
     for f in ["graph.py", "config/entities.json", "config/VERIFY_INSTRUCTIONS.md",
-              "config/leads_curated.json", "config/graph_page.html"]:
+              "config/leads_curated.json", "config/graph_page.html", "config/compounds.json"]:
         os.makedirs(os.path.dirname(os.path.join(DST, f)) or DST, exist_ok=True)
         shutil.copy(os.path.join(SRC, f), os.path.join(DST, f))
         print(f"  {f}")

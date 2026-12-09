@@ -1,0 +1,55 @@
+{
+ "_comment": "Compounds that bridge leads may name. status = what exists today; feas = 0-1 how practical testing it would be (approved drug > clinical-stage > research tool). Unlisted chemicals are not turned into cards.",
+ "fasudil": {
+  "status": "Approved drug (Japan, China; cerebral vasospasm)",
+  "feas": 0.9
+ },
+ "belnacasan": {
+  "status": "Investigational (reached phase 2 in other diseases)",
+  "feas": 0.7
+ },
+ "fusicoccin": {
+  "status": "Natural compound, research tool",
+  "feas": 0.4
+ },
+ "cotylenin A": {
+  "status": "Natural compound, research tool",
+  "feas": 0.35
+ },
+ "geranylgeraniol": {
+  "status": "Natural isoprenoid, research use and supplements",
+  "feas": 0.7
+ },
+ "Farnesol": {
+  "status": "Natural isoprenoid, research use",
+  "feas": 0.5
+ },
+ "tubastatin A": {
+  "status": "Research tool (HDAC6-selective)",
+  "feas": 0.45
+ },
+ "CAY10603": {
+  "status": "Research tool (HDAC6-selective)",
+  "feas": 0.4
+ },
+ "ricolinostat": {
+  "status": "Investigational (cancer trials), HDAC6-selective",
+  "feas": 0.7
+ },
+ "Disulfiram": {
+  "status": "Approved drug (alcohol dependence)",
+  "feas": 0.85
+ },
+ "N-acetyl-tyrosyl-valyl-alanyl-aspartyl chloromethyl ketone": {
+  "status": "Research tool (caspase-1 inhibitor)",
+  "feas": 0.4
+ },
+ "calyculin A": {
+  "status": "Research tool (toxic phosphatase inhibitor)",
+  "feas": 0.2
+ },
+ "N-(2-(4-bromocinnamylamino)ethyl)-5-isoquinolinesulfonamide": {
+  "status": "Research tool (kinase inhibitor)",
+  "feas": 0.3
+ }
+}
