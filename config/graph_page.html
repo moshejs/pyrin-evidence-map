@@ -109,15 +109,15 @@ footer{margin-top:40px;font-size:12.5px;color:var(--muted)}
   <div class="stats" id="stats"></div>
 </header>
 <nav role="tablist" id="tabs">
-  <button role="tab" data-t="evo" aria-selected="true">How it evolved</button>
-  <button role="tab" data-t="leads" aria-selected="false">Leads</button>
+  <button role="tab" data-t="leads" aria-selected="true">Leads</button>
+  <button role="tab" data-t="evo" aria-selected="false">How it evolved</button>
   <button role="tab" data-t="claims" aria-selected="false">Claims</button>
   <button role="tab" data-t="changes" aria-selected="false">What changed</button>
   <button role="tab" data-t="notes" aria-selected="false">The Medical Companions FMF notes</button>
   <button role="tab" data-t="method" aria-selected="false">Method</button>
 </nav>
 
-<section id="evo">
+<section id="evo" hidden>
   <h2>The main path through the literature</h2>
   <p class="lede">Main-path analysis follows the chain of papers that the most citation routes pass through, from the earliest work to the newest. Think of it as the field's spine: the papers most later work traces back through.</p>
   <div class="seg" id="pathSeg"></div>
@@ -133,10 +133,18 @@ footer{margin-top:40px;font-size:12.5px;color:var(--muted)}
   <div class="tw"><table id="lineageT"><thead><tr><th>Earlier claim</th><th></th><th>Later claim</th><th class="num">Links</th></tr></thead><tbody></tbody></table></div>
 </section>
 
-<section id="leads" hidden>
+<section id="leads">
   <h2>Strongest leads, checked by hand</h2>
   <p class="lede">These came out of the detectors below, and each was then checked against the PubMed abstracts. "Established" is what the papers show. "Speculative" is the open question, worth asking rather than acting on.</p>
   <div id="curL"></div>
+  <h2>Open questions from the detectors</h2>
+  <div class="method"><b>Automated, not checked by hand.</b> Each card turns one detector result into a question: a compound nobody has tested on pyrin, a finding only one lab has shown, a disagreement between papers, or a result never shown in human or M694V cells. The evidence rows were checked by AI. The question itself was not reviewed by a person, and some are artifacts of how claims were parsed. Ranked by the mean of five 0–1 scores: pathway specificity, novelty, evidence, feasibility and M694V relevance.</div>
+  <div class="controls"><select id="qKind" aria-label="Kind of question"><option value="">All kinds</option><option value="bridge">Untested compound</option><option value="replicate">Needs replication</option><option value="resolve">Papers disagree</option><option value="model">Not shown in human / M694V cells</option></select></div>
+  <div class="small muted" id="qCount"></div>
+  <div id="qList"></div>
+  <button class="more" id="qMore">Show more</button>
+  <h2>Raw detector output</h2>
+  <p class="lede">The lists the questions above were built from.</p>
   <h2>Untested bridges</h2>
   <div class="method"><b>Swanson ABC method.</b> A = the pyrin / FMF literature. B = one pathway mechanism (e.g. PKN, 14-3-3, GSDMD). C = a chemical studied often with B outside FMF. A lead is a C that is strongly tied to B but (almost) never mentioned with pyrin or FMF in PubMed. "A–C" is that count: 0 means no PubMed paper mentions both. Score = log(B–C papers) × √(share of C's literature about B) ÷ (1 + A–C).<br>Many leads are research tools or toxic compounds, and the link says nothing about whether C helps or harms. It's a list of unasked questions.</div>
   <div class="controls"><select id="brB"><option value="">All mechanisms</option></select><label><input type="checkbox" id="brZero" checked> A–C = 0 only</label></div>
@@ -223,7 +231,7 @@ const dot = n => n ? `<i style="background:var(--${n.toLowerCase()})"></i>` : ''
 const chip = (txt, n) => `<span class="chip">${dot(n)}${esc(txt)}</span>`;
 const REL = {activates:'activates',inhibits:'inhibits',requires:'requires',binds:'binds',phosphorylates:'phosphorylates'};
 
-// deep links and feedback. Hashes: #<tab>, #lead-<id>, #claim=<subject|relation|object>.
+// deep links and feedback. Hashes: #<tab>, #lead-<id>, #q-<card id>, #claim=<subject|relation|object>.
 // D.site and D.feedback are set only in the published page (tools/export.py); without D.feedback no report link shows.
 const HERE = () => D.site || (location.origin + location.pathname);
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
@@ -332,6 +340,32 @@ $('#curL').innerHTML = (D.curated||[]).map((l,i) => `<div class="card" id="${lea
   <div class="small" style="margin-top:8px">${l.pmids.map(pm).join(' · ')}</div>
   ${tools(leadHash(l), 'Lead', l.title)}</div>`).join('');
 
+// research questions (graph.py cards): automated, ranked
+const QK = {bridge:['Untested compound','acc'], replicate:['Needs replication','warn'], resolve:['Papers disagree','bad'], model:['Not shown in human / M694V cells','warn']};
+const qScore = c => { const v = Object.values(c.scores); return v.reduce((a,b) => a + b, 0) / v.length };
+const QC = (D.cards||[]).slice().sort((a,b) => qScore(b) - qScore(a));
+let qN = 12;
+function qcard(c){
+  const k = QK[c.kind] || [c.kind,''];
+  return `<div class="card" id="q-${c.id}"><div class="row" style="margin-bottom:6px"><span class="tag ${k[1]}">${k[0]}</span>${c.node?chip(NODES[c.node]?`${c.node} ${NODES[c.node]}`:c.node, c.node.slice(0,2)):''}<span class="tag">automated</span><span class="small muted" title="${Object.entries(c.scores).map(([n,v])=>`${n} ${v}`).join(', ')}">score ${qScore(c).toFixed(2)}</span></div>
+  <h3 style="margin:4px 0 8px">${esc(c.title)}</h3>
+  <p class="small muted" style="margin:0 0 8px">${esc(c.why)}</p>
+  ${c.open?`<p class="small" style="margin:0 0 8px"><b>Open question.</b> ${esc(c.open)}</p>`:''}
+  ${c.compounds.length?`<p class="small" style="margin:0 0 8px">${c.compounds.map(x=>`<b>${esc(x.name)}</b>: ${esc(x.status)}`).join('<br>')}</p>`:''}
+  ${c.evidence.length?`<details class="claim"><summary><span class="meta">${c.evidence.length} checked evidence row${c.evidence.length===1?'':'s'} touching these entities</span></summary><div class="body"><ul class="evs">${c.evidence.map(e=>`<li class="${e.neg?'neg':''}">${esc(e.s)}<div class="src">${esc(e.claim)}${e.neg?' (negated)':''} · ${e.y||'?'} · ${esc(e.g)} lab · ${esc(e.src||'abstract')} · ${pm(e.p)}</div></li>`).join('')}</ul></div></details>`:''}
+  <div class="small" style="margin-top:8px">${c.pmids.map(pm).join(' · ')}</div>
+  ${tools('q-'+c.id, 'Question', c.title)}</div>`;
+}
+function renderQ(){
+  const k = $('#qKind').value, L = QC.filter(c => !k || c.kind === k);
+  $('#qCount').textContent = `${L.length} question${L.length===1?'':'s'}`;
+  $('#qList').innerHTML = L.slice(0, qN).map(qcard).join('') || '<p class="muted">None found.</p>';
+  $('#qMore').hidden = L.length <= qN;
+}
+$('#qKind').oninput = () => { qN = 12; renderQ() };
+$('#qMore').onclick = () => { qN += 12; renderQ() };
+renderQ();
+
 // leads
 const LD = D.leads;
 const Bs = [...new Set(LD.bridges.map(b => b.B))];
@@ -401,8 +435,9 @@ function route(){
     pin = findClaim(h.slice(6)); pinMissing = !pin;
     showTab('claims'); renderClaims();
     $('#tabs').scrollIntoView({block: 'start'});
-  } else if (h.startsWith('lead-')) {
+  } else if (h.startsWith('lead-') || h.startsWith('q-')) {
     showTab('leads');
+    if (h.startsWith('q-') && !document.getElementById(h)) { $('#qKind').value = ''; qN = QC.length; renderQ() }
     const el = document.getElementById(h);
     if (el) { el.classList.add('target'); el.scrollIntoView({block: 'start'}) }
   } else if (document.querySelector(`#tabs [data-t="${CSS.escape(h)}"]`)) showTab(h);

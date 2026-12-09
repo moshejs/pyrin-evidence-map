@@ -1098,6 +1098,10 @@ def page():
                   "contra": [{"t": x["type"], "a": slim(x["a"]), "b": slim(x["b"]) if x["b"] else None} for x in dis["contradictions"][:40]],
                   "islands": dis["islands"], "emerging": dis["emerging"]},
         "notes": nl["notes"],
+        # research-question cards; hand-checked leads are shown from "curated", so skip their card twins
+        "cards": [{k: c[k] for k in ("id", "kind", "title", "node", "why", "open", "certainty", "signals", "compounds",
+                                     "scores", "pmids", "evidence", "in_notes")}
+                  for c in load("cards.json", []) if c["kind"] != "lead"],
         "curated": json.load(open(os.path.join(ROOT, "config", "leads_curated.json")))["leads"]
                    if os.path.exists(os.path.join(ROOT, "config", "leads_curated.json")) else [],
     }

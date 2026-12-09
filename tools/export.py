@@ -59,10 +59,10 @@ def public_page():
     data = json.loads(html[len(head):len(html) - len(tail)].replace("<\\/", "</"))
 
     def blank(x):
-        """Evidence rows live in 'sup' / 'neg' lists; their 's' is the quoted sentence."""
+        """Evidence rows live in 'sup' / 'neg' / 'evidence' lists; their 's' is the quoted sentence."""
         if isinstance(x, dict):
             for k, v in x.items():
-                if k in ("sup", "neg"):
+                if k in ("sup", "neg", "evidence") and isinstance(v, list):
                     for e in v:
                         e["s"] = ""
                 else:
