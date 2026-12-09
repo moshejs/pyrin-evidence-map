@@ -72,6 +72,8 @@ def public_page():
                 blank(v)
 
     blank(data)
+    data["site"] = SITE                      # canonical base for "copy link"
+    data["feedback"] = REPO + "/issues/new"  # turns on the per-item report link
     blob = public_wording(json.dumps(data, ensure_ascii=False, separators=(",", ":"))).replace("</", "<\\/")
     tpl = public_wording(tpl)
     for a, b in PAGE_EDITS:

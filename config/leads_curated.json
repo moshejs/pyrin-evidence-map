@@ -2,6 +2,7 @@
  "_comment": "Leads surfaced by graph.py's detectors, then checked by hand against PubMed abstracts (2026-10-25). Every PMID here was fetched and its title/abstract read. 'certainty' separates what is established from what is speculation. These are questions, not recommendations.",
  "leads": [
   {
+   "id": "hdac6-dynein",
    "title": "HDAC6 and dynein carry pyrin to its assembly point, and nobody has tested this in FMF cells",
    "node": "N3",
    "detectors": [
@@ -32,6 +33,7 @@
    }
   },
   {
+   "id": "14-3-3-stabilisers",
    "title": "14-3-3 'glue' compounds: the concept is in the Medical Companions FMF notes, but no actual compound has been tested",
    "node": "N3",
    "detectors": [
@@ -58,6 +60,7 @@
    }
   },
   {
+   "id": "mkd-isoprenoids",
    "title": "MKD's isoprenoid literature has never been read across to FMF",
    "node": "N1",
    "detectors": [
@@ -85,6 +88,7 @@
    }
   },
   {
+   "id": "rhoa-rock-arm",
    "title": "RhoA has two kinase arms, and the pyrin literature covers only one",
    "node": "N1/N2",
    "detectors": [
@@ -110,6 +114,7 @@
    }
   },
   {
+   "id": "pyrin-il1b-reversal",
    "title": "A reversal: pyrin was first thought to block IL-1β",
    "node": "N3/N5",
    "detectors": [

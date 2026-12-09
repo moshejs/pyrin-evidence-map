@@ -77,6 +77,10 @@ h3{font-size:16px;margin:22px 0 4px}
 .meta{font-size:12.5px;color:var(--muted);grid-column:1/-1}
 .cnt{font:700 13px var(--mono);color:var(--muted);white-space:nowrap}
 .claim .body{padding:0 14px 12px;border-top:1px solid var(--line)}
+.tools{margin-top:10px;color:var(--muted)}
+.target{outline:2px solid var(--accent);outline-offset:2px}
+.more[hidden]{display:none}
+.linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--link);cursor:pointer;text-decoration:underline}
 .evs{margin:10px 0 0;padding:0;list-style:none}
 .evs li{font-size:13.5px;margin:0 0 9px;padding-left:10px;border-left:2px solid var(--line)}
 .evs li.neg{border-left-color:var(--bad)}
@@ -219,16 +223,27 @@ const dot = n => n ? `<i style="background:var(--${n.toLowerCase()})"></i>` : ''
 const chip = (txt, n) => `<span class="chip">${dot(n)}${esc(txt)}</span>`;
 const REL = {activates:'activates',inhibits:'inhibits',requires:'requires',binds:'binds',phosphorylates:'phosphorylates'};
 
+// deep links and feedback. Hashes: #<tab>, #lead-<id>, #claim=<subject|relation|object>.
+// D.site and D.feedback are set only in the published page (tools/export.py); without D.feedback no report link shows.
+const HERE = () => D.site || (location.origin + location.pathname);
+const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60);
+const leadHash = l => 'lead-' + (l.id || slug(l.title));
+const claimHash = c => 'claim=' + encodeURIComponent(c.k);
+const report = (hash, kind, name) => D.feedback + '?title=' + encodeURIComponent(`${kind}: ${name}`) + '&body=' + encodeURIComponent(
+  `**${kind}:** ${name}\n**Link:** ${HERE()}#${hash}\n\n**What is wrong, or where has this already been answered?**\n\n\n**Source (PMID, DOI, or "unpublished"):**\n\n`);
+const tools = (hash, kind, name) => `<div class="tools small"><a class="plink" href="#${hash}">Copy link to this ${kind.toLowerCase()}</a>${D.feedback ? ` · <a href="${esc(report(hash, kind, name))}" target="_blank" rel="noopener">Already answered, or wrong? Tell us</a>` : ''}</div>`;
+
 // stats + tabs
 const S = D.stats;
 $('#stats').innerHTML = [[S.records.toLocaleString(),'PubMed records'],[S.citations.toLocaleString(),'citation links'],[S.claims.toLocaleString(),'auto-extracted claims'],[S.mech,'on mechanism nodes'],[(S.fulltexts||0).toLocaleString(),'full texts read'],[(S.verified||0).toLocaleString(),'evidence checks by AI'],[S.notes,'claims in the Medical Companions FMF notes']].map(([b,t])=>`<div><b>${b}</b>${t}</div>`).join('');
 $('#foot').textContent = `Generated ${D.generated} by graph.py. Sources: PubMed (NCBI E-utilities) and moshejs/medical-companions.`;
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-  document.querySelectorAll('section').forEach(s => s.hidden = s.id !== b.dataset.t);
-  try { localStorage.setItem('peg-tab', b.dataset.t) } catch(e) {}
-});
-try { const t = localStorage.getItem('peg-tab'); if (t) document.querySelector(`#tabs [data-t="${t}"]`)?.click() } catch(e) {}
+function showTab(t){
+  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.t === t));
+  document.querySelectorAll('section').forEach(s => s.hidden = s.id !== t);
+  try { localStorage.setItem('peg-tab', t) } catch(e) {}
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { showTab(b.dataset.t); history.replaceState(null, '', '#' + b.dataset.t) });
+try { const t = localStorage.getItem('peg-tab'); if (t && document.querySelector(`#tabs [data-t="${t}"]`)) showTab(t) } catch(e) {}
 
 // legends / selects
 $('#nodeLegend').innerHTML = Object.entries(NODES).map(([k,v]) => chip(`${k} ${v}`, k)).join('');
@@ -282,31 +297,40 @@ function card(c, extra=''){
   <span class="cnt">${c.ns}✓ ${c.nn?`<span style="color:var(--bad)">${c.nn}✗</span>`:''}</span>
   <span class="meta">${c.f||'?'}–${c.l||'?'} · ${c.g} group${c.g===1?'':'s'} · ${c.nv?`<span class="tag ok">${c.nv} verified</span>`:'<span class="tag">auto</span>'}${c.nf?` <span class="tag ok">${c.nf} double-read</span>`:''} · ${c.ni?`<span class="tag ok">in notes</span>`:`<span class="tag warn">not in notes</span>`} ${extra}</span></summary>
   <div class="body"><div class="row" style="margin-top:10px">${sys}</div><ul class="evs">${c.sup.map(e=>evli(e,0)).join('')}${c.neg.map(e=>evli(e,1)).join('')}</ul>
-  ${c.nc.length?`<div class="small muted">Related claims in the Medical Companions FMF notes: ${c.nc.join(', ')}</div>`:''}</div></details>`;
+  ${c.nc.length?`<div class="small muted">Related claims in the Medical Companions FMF notes: ${c.nc.join(', ')}</div>`:''}
+  ${tools(claimHash(c), 'Claim', `${c.s} ${c.r} ${c.o}`)}</div></details>`;
 }
 
 // claims explorer
-let cN = 40;
+let cN = 40, pin = null, pinMissing = false;
 function renderClaims(){
+  if (pin) {
+    $('#cCount').innerHTML = 'Showing the one claim this link points to. <button class="linkbtn" id="unpin">Show all claims</button>';
+    $('#cList').innerHTML = card(pin).replace('<details class="claim"', '<details open class="claim target"');
+    $('#cMore').hidden = true;
+    $('#unpin').onclick = () => { pin = null; history.replaceState(null, '', '#claims'); renderClaims() };
+    return;
+  }
   const q = $('#q').value.toLowerCase().trim(), nd = $('#fNode').value, mech = $('#fMech').checked, not = $('#fNot').checked, neg = $('#fNeg').checked, ver = $('#fVer').checked;
   const L = D.claims.filter(c => (!mech || c.m) && (!nd || c.nd.includes(nd)) && (!not || !c.ni) && (!neg || c.nn) && (!ver || c.nv) &&
     (!q || (c.k + ' ' + c.sup.map(e=>e.s).join(' ')).toLowerCase().includes(q)));
-  $('#cCount').textContent = `${L.length} claims`;
+  $('#cCount').textContent = (pinMissing ? 'The linked claim is not in this build. ' : '') + `${L.length} claims`;
   $('#cList').innerHTML = L.slice(0, cN).map(c => card(c)).join('');
   $('#cMore').hidden = L.length <= cN;
 }
-['#q','#fNode','#fMech','#fNot','#fNeg','#fVer'].forEach(s => $(s).addEventListener('input', () => { cN = 40; renderClaims() }));
+['#q','#fNode','#fMech','#fNot','#fNeg','#fVer'].forEach(s => $(s).addEventListener('input', () => { cN = 40; pin = null; pinMissing = false; renderClaims() }));
 $('#cMore').onclick = () => { cN += 40; renderClaims() };
 renderClaims();
 
 // curated leads
-$('#curL').innerHTML = (D.curated||[]).map((l,i) => `<div class="card"><div class="row" style="margin-bottom:6px"><span class="tag acc">Lead ${i+1}</span>${chip(l.node, l.node.slice(0,2))}<span class="tag ${/^Established/.test(l.certainty)?'ok':'warn'}">${esc(l.certainty)}</span></div>
+$('#curL').innerHTML = (D.curated||[]).map((l,i) => `<div class="card" id="${leadHash(l)}"><div class="row" style="margin-bottom:6px"><span class="tag acc">Lead ${i+1}</span>${chip(l.node, l.node.slice(0,2))}<span class="tag ${/^Established/.test(l.certainty)?'ok':'warn'}">${esc(l.certainty)}</span></div>
   <h3 style="margin:4px 0 8px">${esc(l.title)}</h3>
   <p class="small" style="margin:0 0 8px"><b>Established.</b> ${esc(l.established)}</p>
   ${l.speculative?`<p class="small" style="margin:0 0 8px"><b>Open question.</b> ${esc(l.speculative)}</p>`:''}
   <p class="small muted" style="margin:0 0 8px"><b>Why it matters.</b> ${esc(l.why)}</p>
   <div class="row small">${l.detectors.map(d=>`<span class="chip">${esc(d)}</span>`).join('')}</div>
-  <div class="small" style="margin-top:8px">${l.pmids.map(pm).join(' · ')}</div></div>`).join('');
+  <div class="small" style="margin-top:8px">${l.pmids.map(pm).join(' · ')}</div>
+  ${tools(leadHash(l), 'Lead', l.title)}</div>`).join('');
 
 // leads
 const LD = D.leads;
@@ -362,6 +386,38 @@ function renderNotes(){
 $('#nq').oninput = $('#nNode').oninput = () => { nN = 60; renderNotes() };
 $('#nMore').onclick = () => { nN += 60; renderNotes() };
 renderNotes();
+
+// routing: runs last, once every section is rendered
+function findClaim(k){
+  return D.claims.find(c => c.k === k) || LD.single.find(c => c.k === k) || LD.gaps.find(c => c.k === k) ||
+    LD.contra.flatMap(x => [x.a, x.b]).find(c => c && c.k === k) || null;
+}
+function route(){
+  let h = location.hash.slice(1);
+  try { h = decodeURIComponent(h) } catch(e) {}
+  if (!h) return;
+  document.querySelectorAll('.card.target').forEach(el => el.classList.remove('target'));
+  if (h.startsWith('claim=')) {
+    pin = findClaim(h.slice(6)); pinMissing = !pin;
+    showTab('claims'); renderClaims();
+    $('#tabs').scrollIntoView({block: 'start'});
+  } else if (h.startsWith('lead-')) {
+    showTab('leads');
+    const el = document.getElementById(h);
+    if (el) { el.classList.add('target'); el.scrollIntoView({block: 'start'}) }
+  } else if (document.querySelector(`#tabs [data-t="${CSS.escape(h)}"]`)) showTab(h);
+}
+addEventListener('hashchange', route);
+route();
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.plink');
+  if (!a) return;
+  e.preventDefault();
+  const hash = a.getAttribute('href'), url = HERE() + hash, label = a.textContent;
+  history.replaceState(null, '', hash);
+  const say = t => { a.textContent = t; setTimeout(() => a.textContent = label, 2200) };
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(() => say('Link copied'), () => say('Link is now in the address bar'));
+});
 </script>
 </body>
 </html>
