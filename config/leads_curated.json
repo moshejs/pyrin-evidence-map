@@ -1,0 +1,144 @@
+{
+ "_comment": "Leads surfaced by graph.py's detectors, then checked by hand against PubMed abstracts (2026-10-25). Every PMID here was fetched and its title/abstract read. 'certainty' separates what is established from what is speculation. These are questions, not recommendations.",
+ "leads": [
+  {
+   "title": "HDAC6 and dynein carry pyrin to its assembly point, and nobody has tested this in FMF cells",
+   "node": "N3",
+   "detectors": [
+    "single lab",
+    "model gap",
+    "bridge: tubastatin A / ricolinostat / CAY10603 have 0 pyrin-literature papers",
+    "not in notes"
+   ],
+   "established": "Magupalli et al. (Wu lab, 2020) showed pyrin inflammasome assembly happens at the microtubule-organising centre and needs the dynein adapter HDAC6, in vitro and in mice. The paper is cited 56 times in this corpus, but every abstract linking HDAC6 or dynein to pyrin comes from that one group. Separately, Van Gorp et al. (2016) found that FMF variants remove pyrin's need for intact microtubules in patient PBMCs.",
+   "speculative": "If FMF pyrin no longer needs microtubules, does it still need HDAC6/dynein transport, or does it bypass that step too? No PubMed paper in the pyrin/FMF literature tests an HDAC6 inhibitor. Selective HDAC6 inhibitors exist (ricolinostat and citarinostat reached cancer trials), but whether they'd affect FMF pyrin at all is unknown either way.",
+   "certainty": "Speculative (mechanistic hypothesis)",
+   "why": "This bears on how colchicine works in FMF, which the Medical Companions FMF notes already flag as debated, and it isn't in the Medical Companions FMF notes.",
+   "pmids": [
+    "32943500",
+    "27911804"
+   ],
+   "entities": [
+    "HDAC6",
+    "dynein",
+    "microtubules",
+    "HDAC6 inhibitors"
+   ],
+   "scores": {
+    "specificity": 1.0,
+    "novelty": 0.95,
+    "feasibility": 0.7,
+    "m694v": 1.0
+   }
+  },
+  {
+   "title": "14-3-3 'glue' compounds: the concept is in the Medical Companions FMF notes, but no actual compound has been tested",
+   "node": "N3",
+   "detectors": [
+    "bridge: fusicoccin (126 papers with 14-3-3, 0 with pyrin/FMF), cotylenin A (0)",
+    "concept in notes"
+   ],
+   "established": "14-3-3 proteins hold phosphorylated pyrin inactive. The S242R variant in PAAND removes a 14-3-3 binding site (Masters 2016), and FMF B30.2 variants reduce pyrin's binding to 14-3-3 and PKN1 (Park 2016).",
+   "speculative": "Fusicoccin-A and cotylenin A are natural compounds that stabilise 14-3-3 complexes with their partners. Neither appears in any pyrin/FMF abstract. Whether they'd stabilise the pyrin–14-3-3 complex specifically is untested. These are research tools, not drugs.",
+   "certainty": "Speculative (mechanistic hypothesis)",
+   "why": "This is the most pyrin-specific mechanism on the map: it acts on the brake itself, not shared inflammasome machinery. The engine names actual compounds where the Medical Companions FMF notes name only the idea.",
+   "pmids": [
+    "27030597",
+    "27270401"
+   ],
+   "entities": [
+    "14-3-3",
+    "phosphorylation (S208/S242)"
+   ],
+   "scores": {
+    "specificity": 1.0,
+    "novelty": 0.75,
+    "feasibility": 0.4,
+    "m694v": 0.7
+   }
+  },
+  {
+   "title": "MKD's isoprenoid literature has never been read across to FMF",
+   "node": "N1",
+   "detectors": [
+    "bridge: geranylgeraniol (118 papers with prenylation, 0 with pyrin/FMF)",
+    "citation island: MKD/mevalonate vs FMF clinical"
+   ],
+   "established": "Park et al. (2016) showed MKD (HIDS) and FMF converge on the same switch: in MKD, loss of geranylgeranylation switches RhoA off and releases pyrin. In a mouse model of MKD, natural isoprenoids reduced inflammation; the abstract names geranylgeraniol and farnesol (Marcuzzi et al., Ventura lab, 2008).",
+   "speculative": "FMF has no prenylation defect, so it's unclear whether more RhoA prenylation would raise the threshold at which hypersensitive FMF pyrin fires. No paper asks this.",
+   "certainty": "Speculative (cross-disease analogy)",
+   "why": "The Medical Companions FMF notes describe the shared RhoA mechanism but not the MKD isoprenoid experiments.",
+   "pmids": [
+    "27270401",
+    "18391837"
+   ],
+   "entities": [
+    "geranylgeranylation",
+    "MKD",
+    "statins"
+   ],
+   "scores": {
+    "specificity": 0.85,
+    "novelty": 0.9,
+    "feasibility": 0.7,
+    "m694v": 0.6
+   }
+  },
+  {
+   "title": "RhoA has two kinase arms, and the pyrin literature covers only one",
+   "node": "N1/N2",
+   "detectors": [
+    "bridge: fasudil (373 papers with RhoA, 0 with pyrin/FMF)",
+    "not in notes"
+   ],
+   "established": "Pyrin is guarded through RhoA → PKN1/2 phosphorylation (Park 2016). RhoA also signals through ROCK, which fasudil inhibits. Fasudil is used clinically in Japan and China.",
+   "speculative": "Nobody has reported whether blocking ROCK changes pyrin activity. It could be irrelevant (if only PKN matters), or a confounder for people taking ROCK inhibitors. The direction is unknown, so this is a question to ask, not an option to consider.",
+   "certainty": "Mechanistic hypothesis",
+   "why": "It tests how specific the PKN 'guard' really is.",
+   "pmids": [
+    "27270401"
+   ],
+   "entities": [
+    "RhoA",
+    "GEF-H1"
+   ],
+   "scores": {
+    "specificity": 0.85,
+    "novelty": 0.9,
+    "feasibility": 0.9,
+    "m694v": 0.6
+   }
+  },
+  {
+   "title": "A reversal: pyrin was first thought to block IL-1β",
+   "node": "N3/N5",
+   "detectors": [
+    "contradiction: 'pyrin inhibits IL-1β' (15 abstracts) vs 'pyrin activates IL-1β' (35)",
+    "partly in notes"
+   ],
+   "established": "From 2003 to 2007, several labs described pyrin as an inhibitor of IL-1β processing: Reed 2003, Kastner 2006, Tschopp 2007. Chae et al. (2011) showed FMF B30.2 variants are gain-of-function in knock-in mice, and that's the current model. Clinical abstracts were still describing pyrin as normally suppressing IL-1β in 2011. Chae 2011's own abstract describes it as controversial whether FMF was due to the loss of an inhibitor or to an overactive pro-inflammatory molecule.",
+   "speculative": "",
+   "certainty": "Established (historical)",
+   "why": "The Medical Companions FMF notes give the 2011 conclusion but not the model it overturned. This helps when reading older clinical papers that build on the old model.",
+   "pmids": [
+    "14634131",
+    "16785446",
+    "17431422",
+    "21600797"
+   ],
+   "entities": [
+    "IL-1β"
+   ],
+   "scores": {
+    "specificity": 0.6,
+    "novelty": 0.4,
+    "feasibility": 0.5,
+    "m694v": 0.3
+   },
+   "pair": [
+    "pyrin",
+    "IL-1β"
+   ]
+  }
+ ]
+}
